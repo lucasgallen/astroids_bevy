@@ -1,6 +1,6 @@
 use bevy::{math::bounding::{Aabb2d, BoundingCircle, IntersectsVolume}, platform::collections::HashMap, prelude::*};
 
-use crate::game::{astroid::{ASTROID_COLLIDER_RADIUS, Astroid, AstroidCollision, BreakAstroid, get_astroid_collider_radius}, physics::Velocity, projectile::{Projectile, get_projectile_collision}};
+use crate::game::{astroid::{Astroid, AstroidCollision, BreakAstroid, get_astroid_collider_radius}, physics::Velocity, projectile::{Projectile, get_projectile_collision}};
 
 pub struct CollisionsPlugin;
 
@@ -25,17 +25,17 @@ fn check_collisions(
     mut astroids: Query<(Entity, &mut Astroid, &Transform, &Velocity)>
 ) {
     for (projectile, projectile_transform) in &projectiles {
-        for (astroid_entity, _astroid, astroid_transform, _) in &astroids {
+        for (astroid_entity, astroid, astroid_transform, _) in &astroids {
             let collision = get_projectile_collision(
                 Aabb2d::new(
                     projectile_transform.translation.truncate(), projectile_transform.scale.truncate(),
                 ),
-                BoundingCircle::new(astroid_transform.translation.truncate(), ASTROID_COLLIDER_RADIUS)
+                BoundingCircle::new(astroid_transform.translation.truncate(), get_astroid_collider_radius(&astroid.size))
             );
 
             if collision {
-                commands.entity(projectile).despawn();
                 commands.trigger(BreakAstroid { astroid_entity });
+                commands.entity(projectile).despawn();
                 commands.entity(astroid_entity).despawn();
             }
         }

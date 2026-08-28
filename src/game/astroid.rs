@@ -1,3 +1,4 @@
+use std::f32::consts::PI;
 use bevy::prelude::*;
 use rand::RngExt;
 
@@ -86,10 +87,11 @@ fn break_astroid(break_event: On<BreakAstroid>, mut astroids: Query<(&mut Astroi
         return;
     };
 
-    let rotation = vec2(rand::rng().random_range((0.)..(2. * std::f32::consts::PI)), rand::rng().random_range((0.)..(2. * std::f32::consts::PI)));
+    let rotation_offset_rad = 0.15;
+    let rotation = vec2(rotation_offset_rad * PI, -rotation_offset_rad * PI);
 
-    let rotation_vec = (Vec2::from_angle(rotation.x) * ASTROID_SPEED, Vec2::from_angle(rotation.y) * ASTROID_SPEED);
-    let new_vel = ((velocity.0 + rotation_vec.0) * 2., (velocity.0 + rotation_vec.1) * 2.);
+    let rotation_vec = (Vec2::from_angle(rotation.x), Vec2::from_angle(rotation.y));
+    let new_vel = (rotation_vec.0.rotate(velocity.0) * 4., rotation_vec.1.rotate(velocity.0) * 4.);
 
     let new_size = match astroid.size {
         AstroidSize::Large => Some(AstroidSize::Medium),
@@ -111,6 +113,8 @@ fn break_astroid(break_event: On<BreakAstroid>, mut astroids: Query<(&mut Astroi
     };
 
     if let Some(polygon) = create_random_convex_polygon(new_radius, NUM_ASTROID_VERTICES) {
+        let translate_delta = new_vel.0.normalize() * new_radius;
+        let transform = vec2(transform.translation.x + translate_delta.x, transform.translation.y + translate_delta.y);
         commands.spawn((
             Mesh2d(meshes.add(polygon)),
             MeshMaterial2d(materials.add(Color::WHITE)),
@@ -121,10 +125,12 @@ fn break_astroid(break_event: On<BreakAstroid>, mut astroids: Query<(&mut Astroi
                 size: new_size.as_ref().unwrap().clone(),
             },
             Velocity(new_vel.0),
-            Transform::from_translation(transform.translation + vec3(f32::cos(rotation.x) * new_radius * 2., f32::sin(rotation.x) * new_radius * 2., 0.))
+            Transform::from_xyz(transform.x, transform.y, 0.)
         ));
     }
     if let Some(polygon) = create_random_convex_polygon(new_radius, NUM_ASTROID_VERTICES) {
+        let translate_delta = new_vel.1.normalize() * new_radius;
+        let transform = vec2(transform.translation.x + translate_delta.x, transform.translation.y + translate_delta.y);
         commands.spawn((
             Mesh2d(meshes.add(polygon)),
             MeshMaterial2d(materials.add(Color::WHITE)),
@@ -135,7 +141,7 @@ fn break_astroid(break_event: On<BreakAstroid>, mut astroids: Query<(&mut Astroi
                 size: new_size.unwrap(),
             },
             Velocity(new_vel.1),
-            Transform::from_translation(transform.translation + vec3(f32::cos(rotation.y) * new_radius * 2., f32::sin(rotation.y) * new_radius * 2., 0.))
+            Transform::from_xyz(transform.x, transform.y, 0.)
         ));
     }
 }
@@ -175,7 +181,7 @@ fn create_random_convex_polygon(radius: f32, num_vertices: u16) -> Option<Convex
         let mut previous_deg = 0.;
 
         while current_index < num_vertices {
-            let upper_deg = (2. * std::f32::consts::PI / f32::from(num_vertices)) * f32::from(current_index + 1);
+            let upper_deg = (2. * PI / f32::from(num_vertices)) * f32::from(current_index + 1);
             let angle_deg = rand::rng().random_range(previous_deg..upper_deg);
 
             let new_x = radius * f32::cos(angle_deg);
