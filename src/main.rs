@@ -1,6 +1,6 @@
 mod game;
 
-use bevy::{prelude::*};
+use bevy::prelude::*;
 
 use crate::game::GamePlugin;
 
@@ -10,4 +10,3 @@ fn main() {
         .add_plugins(GamePlugin)
         .run();
 }
-

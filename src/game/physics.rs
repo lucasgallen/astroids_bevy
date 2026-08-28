@@ -1,4 +1,4 @@
-use bevy::{prelude::*};
+use bevy::prelude::*;
 
 pub struct PhysicsPlugin;
 
@@ -20,4 +20,3 @@ fn apply_velocity(query: Query<(Entity, &mut Transform, &Velocity)>, time: Res<T
         transform.translation.y += velocity.0.y * time.delta_secs();
     }
 }
-

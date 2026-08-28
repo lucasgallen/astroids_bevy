@@ -1,6 +1,6 @@
-use std::f32::consts::PI;
 use bevy::prelude::*;
 use rand::RngExt;
+use std::f32::consts::PI;
 
 use crate::game::{collisions::Collider, physics::Velocity};
 
@@ -9,8 +9,8 @@ pub struct AstroidPlugin;
 impl Plugin for AstroidPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(Update, spawn_astroid)
-        .add_observer(handle_astroid_collision)
-        .add_observer(break_astroid);
+            .add_observer(handle_astroid_collision)
+            .add_observer(break_astroid);
     }
 }
 
@@ -34,7 +34,7 @@ pub struct AstroidCollision {
 
 #[derive(Resource)]
 pub struct AstroidSpawnConfig {
-    pub timer: Timer
+    pub timer: Timer,
 }
 
 #[derive(Eq, PartialEq, Clone)]
@@ -52,7 +52,13 @@ pub struct Astroid {
     pub size: AstroidSize,
 }
 
-fn spawn_astroid(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut materials: ResMut<Assets<ColorMaterial>>, time: Res<Time>, mut config: ResMut<AstroidSpawnConfig>) {
+fn spawn_astroid(
+    mut commands: Commands,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<ColorMaterial>>,
+    time: Res<Time>,
+    mut config: ResMut<AstroidSpawnConfig>,
+) {
     config.timer.tick(time.delta());
     if !config.timer.is_finished() {
         return;
@@ -75,12 +81,18 @@ fn spawn_astroid(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut m
                 rand::rng().random_range((-1. * ASTROID_SPEED)..(ASTROID_SPEED)),
                 rand::rng().random_range((-1. * ASTROID_SPEED)..(ASTROID_SPEED)),
             )),
-            Transform::from_xyz(rand_x, rand_y, 0.)
+            Transform::from_xyz(rand_x, rand_y, 0.),
         ));
     }
 }
 
-fn break_astroid(break_event: On<BreakAstroid>, mut astroids: Query<(&mut Astroid, &mut Velocity, &Transform)>, mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut materials: ResMut<Assets<ColorMaterial>>) {
+fn break_astroid(
+    break_event: On<BreakAstroid>,
+    mut astroids: Query<(&mut Astroid, &mut Velocity, &Transform)>,
+    mut commands: Commands,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<ColorMaterial>>,
+) {
     let astroid_result = astroids.get_mut(break_event.astroid_entity);
 
     let Ok((astroid, velocity, transform)) = astroid_result else {
@@ -91,7 +103,10 @@ fn break_astroid(break_event: On<BreakAstroid>, mut astroids: Query<(&mut Astroi
     let rotation = vec2(rotation_offset_rad * PI, -rotation_offset_rad * PI);
 
     let rotation_vec = (Vec2::from_angle(rotation.x), Vec2::from_angle(rotation.y));
-    let new_vel = (rotation_vec.0.rotate(velocity.0) * 4., rotation_vec.1.rotate(velocity.0) * 4.);
+    let new_vel = (
+        rotation_vec.0.rotate(velocity.0) * 4.,
+        rotation_vec.1.rotate(velocity.0) * 4.,
+    );
 
     let new_size = match astroid.size {
         AstroidSize::Large => Some(AstroidSize::Medium),
@@ -114,39 +129,54 @@ fn break_astroid(break_event: On<BreakAstroid>, mut astroids: Query<(&mut Astroi
 
     if let Some(polygon) = create_random_convex_polygon(new_radius, NUM_ASTROID_VERTICES) {
         let translate_delta = new_vel.0.normalize() * new_radius;
-        let transform = vec2(transform.translation.x + translate_delta.x, transform.translation.y + translate_delta.y);
+        let transform = vec2(
+            transform.translation.x + translate_delta.x,
+            transform.translation.y + translate_delta.y,
+        );
         commands.spawn((
             Mesh2d(meshes.add(polygon)),
             MeshMaterial2d(materials.add(Color::WHITE)),
             Collider,
             Astroid {
-                collision_timer: Timer::from_seconds(ASTROID_COLLIDER_TIMEOUT * 2., TimerMode::Once),
+                collision_timer: Timer::from_seconds(
+                    ASTROID_COLLIDER_TIMEOUT * 2.,
+                    TimerMode::Once,
+                ),
                 previous_collision: None,
                 size: new_size.as_ref().unwrap().clone(),
             },
             Velocity(new_vel.0),
-            Transform::from_xyz(transform.x, transform.y, 0.)
+            Transform::from_xyz(transform.x, transform.y, 0.),
         ));
     }
     if let Some(polygon) = create_random_convex_polygon(new_radius, NUM_ASTROID_VERTICES) {
         let translate_delta = new_vel.1.normalize() * new_radius;
-        let transform = vec2(transform.translation.x + translate_delta.x, transform.translation.y + translate_delta.y);
+        let transform = vec2(
+            transform.translation.x + translate_delta.x,
+            transform.translation.y + translate_delta.y,
+        );
         commands.spawn((
             Mesh2d(meshes.add(polygon)),
             MeshMaterial2d(materials.add(Color::WHITE)),
             Collider,
             Astroid {
-                collision_timer: Timer::from_seconds(ASTROID_COLLIDER_TIMEOUT * 2., TimerMode::Once),
+                collision_timer: Timer::from_seconds(
+                    ASTROID_COLLIDER_TIMEOUT * 2.,
+                    TimerMode::Once,
+                ),
                 previous_collision: None,
                 size: new_size.unwrap(),
             },
             Velocity(new_vel.1),
-            Transform::from_xyz(transform.x, transform.y, 0.)
+            Transform::from_xyz(transform.x, transform.y, 0.),
         ));
     }
 }
 
-fn handle_astroid_collision(astroid_collision: On<AstroidCollision>, mut astroids: Query<(&mut Astroid, &mut Velocity)>) {
+fn handle_astroid_collision(
+    astroid_collision: On<AstroidCollision>,
+    mut astroids: Query<(&mut Astroid, &mut Velocity)>,
+) {
     let mut other_size = AstroidSize::Nil;
     if let Ok(other_astroid) = astroids.get_mut(astroid_collision.other_entity) {
         other_size = other_astroid.0.size.clone();
@@ -163,7 +193,7 @@ fn handle_astroid_collision(astroid_collision: On<AstroidCollision>, mut astroid
             (AstroidSize::Large, AstroidSize::Small) => astroid_collision.other_velocity / 4.,
             (AstroidSize::Large, AstroidSize::Medium) => astroid_collision.other_velocity / 2.,
 
-            (x,y) if x == &y => astroid_collision.other_velocity,
+            (x, y) if x == &y => astroid_collision.other_velocity,
             _ => vec2(0., 0.),
         };
         astroid_component.collision_timer.reset();
@@ -198,8 +228,8 @@ fn create_random_convex_polygon(radius: f32, num_vertices: u16) -> Option<Convex
             Ok(convex) => {
                 retry = false;
                 result = Some(convex)
-            },
-            Err(_) => retry = true
+            }
+            Err(_) => retry = true,
         }
     }
 

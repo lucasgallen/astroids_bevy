@@ -1,6 +1,14 @@
-use bevy::{math::bounding::{Aabb2d, BoundingCircle, IntersectsVolume}, platform::collections::HashMap, prelude::*};
+use bevy::{
+    math::bounding::{Aabb2d, BoundingCircle, IntersectsVolume},
+    platform::collections::HashMap,
+    prelude::*,
+};
 
-use crate::game::{astroid::{Astroid, AstroidCollision, BreakAstroid, get_astroid_collider_radius}, physics::Velocity, projectile::{Projectile, get_projectile_collision}};
+use crate::game::{
+    astroid::{Astroid, AstroidCollision, BreakAstroid, get_astroid_collider_radius},
+    physics::Velocity,
+    projectile::{Projectile, get_projectile_collision},
+};
 
 pub struct CollisionsPlugin;
 
@@ -22,15 +30,19 @@ fn check_collisions(
     time: Res<Time>,
     // player: Single<(&Transform, &Player)>,
     projectiles: Query<(Entity, &Transform), With<Projectile>>,
-    mut astroids: Query<(Entity, &mut Astroid, &Transform, &Velocity)>
+    mut astroids: Query<(Entity, &mut Astroid, &Transform, &Velocity)>,
 ) {
     for (projectile, projectile_transform) in &projectiles {
         for (astroid_entity, astroid, astroid_transform, _) in &astroids {
             let collision = get_projectile_collision(
                 Aabb2d::new(
-                    projectile_transform.translation.truncate(), projectile_transform.scale.truncate(),
+                    projectile_transform.translation.truncate(),
+                    projectile_transform.scale.truncate(),
                 ),
-                BoundingCircle::new(astroid_transform.translation.truncate(), get_astroid_collider_radius(&astroid.size))
+                BoundingCircle::new(
+                    astroid_transform.translation.truncate(),
+                    get_astroid_collider_radius(&astroid.size),
+                ),
             );
 
             if collision {
@@ -47,7 +59,9 @@ fn check_collisions(
         astroid.collision_timer.tick(time.delta());
     }
 
-    for (current_astroid_entity, current_astroid, current_astroid_transform, current_velocity) in &astroids {
+    for (current_astroid_entity, current_astroid, current_astroid_transform, current_velocity) in
+        &astroids
+    {
         if queued_collisions.contains_key(&current_astroid_entity) {
             continue;
         }
@@ -70,17 +84,24 @@ fn check_collisions(
 
             let collision = BoundingCircle::new(
                 current_astroid_transform.translation.truncate(),
-                get_astroid_collider_radius(&current_astroid.size)
-            ).intersects(
-                &BoundingCircle::new(
-                    astroid_transform.translation.truncate(),
-                    get_astroid_collider_radius(&astroid.size)
-                )
-            );
+                get_astroid_collider_radius(&current_astroid.size),
+            )
+            .intersects(&BoundingCircle::new(
+                astroid_transform.translation.truncate(),
+                get_astroid_collider_radius(&astroid.size),
+            ));
 
             if collision {
-                commands.trigger(AstroidCollision { entity: current_astroid_entity, other_entity: astroid_entity, other_velocity: velocity.0});
-                commands.trigger(AstroidCollision { entity: astroid_entity, other_entity: current_astroid_entity, other_velocity: current_velocity.0  });
+                commands.trigger(AstroidCollision {
+                    entity: current_astroid_entity,
+                    other_entity: astroid_entity,
+                    other_velocity: velocity.0,
+                });
+                commands.trigger(AstroidCollision {
+                    entity: astroid_entity,
+                    other_entity: current_astroid_entity,
+                    other_velocity: current_velocity.0,
+                });
 
                 queued_collisions.insert(astroid_entity, true);
                 queued_collisions.insert(current_astroid_entity, true);

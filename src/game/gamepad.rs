@@ -1,7 +1,9 @@
-use bevy::{prelude::*};
+use bevy::prelude::*;
 
-use crate::game::{player::{PLAYER_ROTATION_SPEED, Player}, projectile::FireProjectile};
-
+use crate::game::{
+    player::{PLAYER_ROTATION_SPEED, Player},
+    projectile::FireProjectile,
+};
 
 pub struct GamepadPlugin;
 
@@ -11,7 +13,11 @@ impl Plugin for GamepadPlugin {
     }
 }
 
-fn gamepad_system(mut commands: Commands, gamepads: Query<(Entity, &Gamepad)>, player: Single<(&mut Transform, &Player)>, time: Res<Time>,
+fn gamepad_system(
+    mut commands: Commands,
+    gamepads: Query<(Entity, &Gamepad)>,
+    player: Single<(&mut Transform, &Player)>,
+    time: Res<Time>,
 ) {
     let (mut transform, _) = player.into_inner();
 
@@ -33,7 +39,10 @@ fn gamepad_system(mut commands: Commands, gamepads: Query<(Entity, &Gamepad)>, p
             commands.trigger(FireProjectile);
         }
 
-        let (left_stick_x,left_stick_y) = (gamepad.get(GamepadAxis::LeftStickX).unwrap(), gamepad.get(GamepadAxis::LeftStickY).unwrap());
+        let (left_stick_x, left_stick_y) = (
+            gamepad.get(GamepadAxis::LeftStickX).unwrap(),
+            gamepad.get(GamepadAxis::LeftStickY).unwrap(),
+        );
         transform.translation.x += left_stick_x * 150. * time.delta_secs();
         transform.translation.y += left_stick_y * 150. * time.delta_secs();
 
@@ -42,4 +51,3 @@ fn gamepad_system(mut commands: Commands, gamepads: Query<(Entity, &Gamepad)>, p
         transform.rotate_z(-1. * right_stick_x * PLAYER_ROTATION_SPEED * time.delta_secs());
     }
 }
-

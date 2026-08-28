@@ -1,4 +1,4 @@
-use bevy::{prelude::*};
+use bevy::prelude::*;
 
 pub const PLAYER_ROTATION_SPEED: f32 = 5.;
 
