@@ -64,8 +64,8 @@ fn spawn_astroid(
         return;
     }
 
-    let rand_x = rand::rng().random_range((-500.)..(500.));
-    let rand_y = rand::rng().random_range((-500.)..(500.));
+    let rand_x = rand::rng().random_range((-500.)..500.);
+    let rand_y = rand::rng().random_range((-500.)..500.);
 
     if let Some(polygon) = create_random_convex_polygon(ASTROID_RADIUS, NUM_ASTROID_VERTICES) {
         commands.spawn((
@@ -78,8 +78,8 @@ fn spawn_astroid(
                 size: AstroidSize::Large,
             },
             Velocity(vec2(
-                rand::rng().random_range((-1. * ASTROID_SPEED)..(ASTROID_SPEED)),
-                rand::rng().random_range((-1. * ASTROID_SPEED)..(ASTROID_SPEED)),
+                rand::rng().random_range((-ASTROID_SPEED)..(ASTROID_SPEED)),
+                rand::rng().random_range((-ASTROID_SPEED)..(ASTROID_SPEED)),
             )),
             Transform::from_xyz(rand_x, rand_y, 0.),
         ));
@@ -237,10 +237,10 @@ fn create_random_convex_polygon(radius: f32, num_vertices: u16) -> Option<Convex
 }
 
 pub fn get_astroid_collider_radius(size: &AstroidSize) -> f32 {
-    return match size {
+    match size {
         AstroidSize::Nil => 0.,
         AstroidSize::Small => ASTROID_COLLIDER_RADIUS / 4.,
         AstroidSize::Medium => ASTROID_COLLIDER_RADIUS / 2.,
         AstroidSize::Large => ASTROID_COLLIDER_RADIUS,
-    };
+    }
 }

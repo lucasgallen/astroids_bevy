@@ -18,7 +18,7 @@ fn timeout_system(
 ) {
     for item in timeouts.iter_mut() {
         let (timeout_entity, mut timeout) = item;
-        timeout.0 = timeout.0 - time.delta_secs();
+        timeout.0 -= time.delta_secs();
 
         if timeout.0 < 0. {
             commands.entity(timeout_entity).despawn();

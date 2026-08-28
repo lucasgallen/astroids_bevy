@@ -31,7 +31,7 @@ fn spawn_projectile(
     player: Single<(&Transform, &Player)>,
 ) {
     let (transform, _) = player.into_inner();
-    let mut projectile_transform = transform.clone();
+    let mut projectile_transform = *transform;
     projectile_transform.translation += *projectile_transform.forward();
 
     commands.spawn((

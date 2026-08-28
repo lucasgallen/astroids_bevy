@@ -48,6 +48,6 @@ fn gamepad_system(
 
         let right_stick_x = gamepad.get(GamepadAxis::RightStickX).unwrap();
 
-        transform.rotate_z(-1. * right_stick_x * PLAYER_ROTATION_SPEED * time.delta_secs());
+        transform.rotate_z(-right_stick_x * PLAYER_ROTATION_SPEED * time.delta_secs());
     }
 }
