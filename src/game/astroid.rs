@@ -18,6 +18,8 @@ const ASTROID_RADIUS: f32 = 40.;
 pub const ASTROID_COLLIDER_RADIUS: f32 = 32.;
 const ASTROID_COLLIDER_TIMEOUT: f32 = 0.2;
 const ASTROID_SPEED: f32 = 50.;
+const ASTROID_BREAK_MULTIPLIER: f32 = 4.;
+const MAX_ASTROID_SPEED: f32 = 80.;
 const NUM_ASTROID_VERTICES: u16 = 12;
 
 #[derive(Event)]
@@ -103,10 +105,17 @@ fn break_astroid(
     let rotation = vec2(rotation_offset_rad * PI, -rotation_offset_rad * PI);
 
     let rotation_vec = (Vec2::from_angle(rotation.x), Vec2::from_angle(rotation.y));
-    let new_vel = (
-        rotation_vec.0.rotate(velocity.0) * 4.,
-        rotation_vec.1.rotate(velocity.0) * 4.,
-    );
+    let new_vel = if velocity.0.distance(vec2(0., 0.)) > MAX_ASTROID_SPEED {
+        (
+            rotation_vec.0.rotate(velocity.0),
+            rotation_vec.1.rotate(velocity.0),
+        )
+    } else {
+        (
+            rotation_vec.0.rotate(velocity.0) * ASTROID_BREAK_MULTIPLIER,
+            rotation_vec.1.rotate(velocity.0) * ASTROID_BREAK_MULTIPLIER,
+        )
+    };
 
     let new_size = match astroid.size {
         AstroidSize::Large => Some(AstroidSize::Medium),

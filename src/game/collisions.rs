@@ -1,13 +1,17 @@
 use bevy::{
-    math::bounding::{Aabb2d, BoundingCircle, IntersectsVolume},
+    math::bounding::{Aabb2d, BoundingCircle, BoundingVolume, IntersectsVolume},
     platform::collections::HashMap,
     prelude::*,
 };
 
 use crate::game::{
-    astroid::{Astroid, AstroidCollision, BreakAstroid, get_astroid_collider_radius},
+    astroid::{
+        ASTROID_COLLIDER_RADIUS, Astroid, AstroidCollision, BreakAstroid,
+        get_astroid_collider_radius,
+    },
     physics::Velocity,
-    projectile::{Projectile, get_projectile_collision},
+    player::Player,
+    projectile::{self, Projectile, get_projectile_collision},
 };
 
 pub struct CollisionsPlugin;
@@ -17,7 +21,7 @@ pub struct Collider;
 
 impl Plugin for CollisionsPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Update, check_collisions);
+        app.add_systems(Update, (check_collisions, check_boundary_collision));
     }
 }
 
@@ -105,6 +109,90 @@ fn check_collisions(
 
                 queued_collisions.insert(astroid_entity, true);
                 queued_collisions.insert(current_astroid_entity, true);
+            }
+        }
+    }
+}
+
+fn check_boundary_collision(
+    camera_query: Query<&Transform, With<Camera>>,
+    window: Single<&Window>,
+    mut projectiles: Query<
+        (&mut Projectile, &mut Transform),
+        (Without<Astroid>, Without<Camera>, With<Projectile>),
+    >,
+    mut astroids: Query<(&mut Astroid, &mut Transform), Without<Camera>>,
+) {
+    let Ok(camera_transform) = camera_query.single() else {
+        return;
+    };
+
+    let window_collider = Aabb2d::new(
+        vec2(
+            camera_transform.translation.x,
+            camera_transform.translation.y,
+        ),
+        vec2(window.width() / 2., window.height() / 2.),
+    );
+
+    for (_projectile, mut proj_transform) in &mut projectiles {
+        let projectile_collider = Aabb2d::new(
+            proj_transform.translation.truncate(),
+            proj_transform.scale.truncate(),
+        );
+
+        if window_collider.intersects(&projectile_collider) {
+            continue;
+        }
+
+        if proj_transform.translation.x.abs() > window.width() / 2. {
+            if proj_transform.translation.x > 0. {
+                proj_transform.translation.x -= window.width();
+                continue;
+            }
+            if proj_transform.translation.x < 0. {
+                proj_transform.translation.x += window.width();
+                continue;
+            }
+        } else {
+            if proj_transform.translation.y > 0. {
+                proj_transform.translation.y -= window.height();
+                continue;
+            }
+            if proj_transform.translation.y < 0. {
+                proj_transform.translation.y += window.height();
+                continue;
+            }
+        }
+    }
+
+    for (astroid, mut transform) in &mut astroids {
+        let astroid_collider = BoundingCircle::new(
+            transform.translation.truncate(),
+            get_astroid_collider_radius(&astroid.size),
+        );
+
+        if window_collider.intersects(&astroid_collider) {
+            continue;
+        }
+
+        if transform.translation.x.abs() > window.width() / 2. {
+            if transform.translation.x > 0. {
+                transform.translation.x -= window.width();
+                continue;
+            }
+            if transform.translation.x < 0. {
+                transform.translation += window.width();
+                continue;
+            }
+        } else {
+            if transform.translation.y > 0. {
+                transform.translation.y -= window.height();
+                continue;
+            }
+            if transform.translation.y < 0. {
+                transform.translation.y += window.height();
+                continue;
             }
         }
     }
